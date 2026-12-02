@@ -43,7 +43,7 @@ frontend:
 postgres:
   database: shoplist
   user: shopuser
-  password: shoppass
+  password: ""
   storage: 1Gi
   resources:
     requests:
