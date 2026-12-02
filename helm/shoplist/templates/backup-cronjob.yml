@@ -1,0 +1,36 @@
+{{- if .Values.backup.enabled }}
+# backup-cronjob.yml - runs pg_dump on a schedule and saves the file to backup-pvc
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: postgres:15-alpine
+              envFrom:
+                - secretRef:
+                    name: postgres-secret
+              command: ["sh", "-c"]
+              args:
+                - |
+                  set -e
+                  export PGPASSWORD="$POSTGRES_PASSWORD"
+                  FILE=/backup/shoplist-$(date +%Y%m%d-%H%M%S).sql
+                  pg_dump -h postgres -U "$POSTGRES_USER" "$POSTGRES_DB" > "$FILE"
+                  echo "backup saved: $FILE"
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: backup-pvc
+{{- end }}
